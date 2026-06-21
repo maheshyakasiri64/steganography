@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>StegoLab | SaaS Steganography Suite</title>
+    <meta
+      name="description"
+      content="A browser-only steganography workbench for hiding text and files inside images and audio using LSB encoding with optional Web Crypto encryption."
+    />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  </head>
+  <body>
+    <div class="app-layout">
+      <!-- Sidebar Navigation -->
+      <aside class="app-sidebar" aria-label="Main navigation">
+        <div class="sidebar-brand">
+          <span class="brand-logo" aria-hidden="true">S</span>
+          <span class="brand-text">StegoLab</span>
+        </div>
+        
+        <nav class="sidebar-menu">
+          <button class="menu-item is-active" id="nav-overview" data-tab="overview">
+            <span class="menu-icon" aria-hidden="true">📊</span>
+            <span>Dashboard</span>
+          </button>
+          
+          <div class="menu-section-label">Working Tools</div>
+          
+          <button class="menu-item" id="nav-image-text" data-tab="image-text">
+            <span class="menu-icon" aria-hidden="true">🖼️</span>
+            <span>Image Text Hiding</span>
+            <span class="badge badge-success">Active</span>
+          </button>
+          
+          <button class="menu-item" id="nav-image-file" data-tab="image-file">
+            <span class="menu-icon" aria-hidden="true">📁</span>
+            <span>Image File Hiding</span>
+            <span class="badge badge-success">Active</span>
+          </button>
+          
+          <button class="menu-item" id="nav-audio-text" data-tab="audio-text">
+            <span class="menu-icon" aria-hidden="true">🎵</span>
+            <span>Audio WAV LSB</span>
+            <span class="badge badge-success">Active</span>
+          </button>
+          
+          <div class="menu-section-label">Playground</div>
+          
+          <button class="menu-item" id="nav-video-sim" data-tab="video-sim">
+            <span class="menu-icon" aria-hidden="true">🎥</span>
+            <span>Video Steganography</span>
+            <span class="badge badge-success">Active</span>
+          </button>
+
+          <div class="menu-section-label">Info</div>
+          
+          <button class="menu-item" id="nav-learn-hub" data-tab="learn-hub">
+            <span class="menu-icon" aria-hidden="true">📚</span>
+            <span>Learn & Safety</span>
+          </button>
+        </nav>
+        
+        <div class="sidebar-footer">
+          <div class="status-indicator">
+            <span class="status-pulse" aria-hidden="true"></span>
+            <div class="status-info">
+              <strong>Local Mode</strong>
+              <span>Files never leave browser</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Main Content Container -->
+      <main class="app-main" id="main-viewport">
+        <!-- Top Bar Header -->
+        <header class="app-topbar">
+          <div class="topbar-left">
+            <button class="mobile-toggle" id="mobile-sidebar-toggle" aria-label="Toggle Navigation Menu">
+              ☰
+            </button>
+            <h1 class="topbar-title" id="page-title">Steganography Dashboard</h1>
+          </div>
+          <div class="topbar-right">
+            <span class="browser-pill" id="browser-info">Verifying system compatibility...</span>
+          </div>
+        </header>
+
+        <!-- View 1: Dashboard Overview -->
+        <section class="tab-view is-active" id="view-overview" aria-labelledby="overview-heading">
+          <h2 class="sr-only" id="overview-heading">Overview</h2>
+          
+          <div class="dashboard-hero">
+            <canvas id="hero-canvas" aria-hidden="true"></canvas>
+            <div class="hero-content">
+              <span class="kicker">Browser-only Steganography Hub</span>
+              <h2>Embed Secret Payloads Privately</h2>
+              <p>
+                StegoLab is a high-fidelity steganographic tool designed to hide messages and files inside common media carriers without altering their appearance. Completely local, fast, and cryptographically secure.
+              </p>
+              <div class="hero-actions">
+                <button class="button button-primary" onclick="switchTab('image-text')">
+                  Image Text Tool
+                </button>
+                <button class="button button-secondary" onclick="switchTab('learn-hub')">
+                  Read Technical Docs
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="info-alert info-alert-warn" style="margin-top: 24px;">
+            <strong>⚠️ Prototype Constraints:</strong> Cover files and payloads are recommended to be kept under <strong>20MB</strong> to prevent browser execution timeout or memory constraints.
+          </div>
+
+          <div class="dashboard-grid">
+            <div class="feature-overview-card">
+              <div class="feature-icon">🖼️</div>
+              <h3>Image Stego</h3>
+              <p>Hide custom text messages inside pixels using PNG LSB manipulation. Works with PNG, JPG, or WebP covers.</p>
+              <span class="badge badge-success">Working Tool</span>
+            </div>
+            <div class="feature-overview-card">
+              <div class="feature-icon">📁</div>
+              <h3>Image File Hiding</h3>
+              <p>Pack files (PDFs, TXT, JSON) inside image covers. Retains exact filenames and MIME types on extraction.</p>
+              <span class="badge badge-success">Working Tool</span>
+            </div>
+            <div class="feature-overview-card">
+              <div class="feature-icon">🎵</div>
+              <h3>Audio WAV LSB</h3>
+              <p>Hide text inside uncompressed PCM WAV files. Uses noise-reduction techniques for absolute audio transparency.</p>
+              <span class="badge badge-success">Working Tool</span>
+            </div>
+            <div class="feature-overview-card">
+              <div class="feature-icon">🎥</div>
+              <h3>Video Simulation</h3>
+              <p>Interactive playground showing how lossy video compression disrupts and corrupts pixel data during transmission.</p>
+              <span class="badge badge-warning">Experimental Demo</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- View 2: Image Text Hiding -->
+        <section class="tab-view" id="view-image-text" aria-labelledby="img-text-heading">
+          <div class="view-header">
+            <div>
+              <h2 id="img-text-heading">Image Text Steganography</h2>
+              <p class="subtitle">Hide plain or encrypted text messages inside the least significant bits of image pixels.</p>
+            </div>
+            <span class="badge badge-success">Working Tool</span>
+          </div>
+
+          <div class="tool-layout">
+            <!-- Tabs for Encode / Decode inside Image Text -->
+            <div class="tab-container">
+              <div class="tabs-header" role="tablist">
+                <button class="tab-button active" id="img-text-encode-tab" role="tab" aria-selected="true" aria-controls="img-text-encode-panel">Hide Message</button>
+                <button class="tab-button" id="img-text-decode-tab" role="tab" aria-selected="false" aria-controls="img-text-decode-panel">Extract Message</button>
+              </div>
+
+              <!-- HIDE PANEL -->
+              <div class="tab-panel active" id="img-text-encode-panel" role="tabpanel">
+                <div class="config-grid">
+                  <!-- Col 1: File Upload & Preview -->
+                  <div class="panel-section">
+                    <h3>1. Select Cover Image</h3>
+                    <label class="drop-zone" id="img-text-drop-zone" for="img-text-input">
+                      <input type="file" id="img-text-input" accept="image/png,image/jpeg,image/webp" />
+                      <span class="drop-icon">📤</span>
+                      <strong>Drag cover image here or click</strong>
+                      <span class="drop-help">Supports PNG, JPG, or WebP. Output downloads as PNG.</span>
+                    </label>
+                    <div class="preview-box" id="img-text-preview-container">
+                      <img id="img-text-preview" alt="Selected Cover Preview" />
+                      <div class="metadata-row" id="img-text-meta">
+                        <div><strong>Size:</strong> <span class="meta-val">-</span></div>
+                        <div><strong>Max Capacity:</strong> <span class="meta-val">-</span></div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Col 2: Settings & Text Input -->
+                  <div class="panel-section">
+                    <h3>2. Encryption Settings</h3>
+                    <div class="crypto-card">
+                      <label class="toggle-switch">
+                        <input type="checkbox" id="img-text-encrypt-toggle" />
+                        <span class="switch-slider"></span>
+                        <strong class="switch-label">Enable AES-GCM 256-bit Encryption</strong>
+                      </label>
+                      
+                      <div class="crypto-inputs hidden" id="img-text-crypto-inputs">
+                        <label for="img-text-password">Secret Password</label>
+                        <div class="password-field">
+                          <input type="password" id="img-text-password" placeholder="Enter secure password..." autocomplete="new-password" />
+                          <button type="button" class="btn-toggle-pwd" onclick="togglePasswordVisibility('img-text-password')">👁️</button>
+                        </div>
+                        <p class="crypto-warning">⚠️ Warning: If the password is forgotten, the hidden message cannot be recovered.</p>
+                      </div>
+                    </div>
+
+                    <h3 style="margin-top: 24px;">3. Enter Secret Message</h3>
+                    <textarea id="img-text-message" rows="5" placeholder="Type the private message here..."></textarea>
+                    
+                    <div class="capacity-status">
+                      <div class="capacity-bar">
+                        <div class="capacity-progress" id="img-text-capacity-progress"></div>
+                      </div>
+                      <div class="capacity-labels">
+                        <span id="img-text-message-size">0 bytes</span>
+                        <span id="img-text-capacity-total">Max capacity: 0 bytes</span>
+                      </div>
+                    </div>
+
+                    <div class="action-row" style="margin-top: 20px;">
+                      <button class="button button-primary" id="img-text-encode-btn" disabled>Hide Message</button>
+                    </div>
+                    <div class="feedback-msg" id="img-text-encode-feedback">Select an image to begin.</div>
+                  </div>
+                </div>
+
+                <!-- Result Card -->
+                <div class="result-card hidden" id="img-text-result-card">
+                  <div class="result-header">
+                    <h3>🎉 Encoded Output Image</h3>
+                    <span class="badge badge-success">Success</span>
+                  </div>
+                  <div class="result-body">
+                    <div class="result-preview-frame">
+                      <img id="img-text-encoded-preview" alt="Encoded Result" />
+                    </div>
+                    <div class="result-details">
+                      <p>Your secret message was successfully embedded. The output has been converted to loss-free PNG format to preserve data integrity.</p>
+                      <a class="button button-primary" id="img-text-download" download="stegolab-encoded.png">Download Encoded PNG</a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- EXTRACT PANEL -->
+              <div class="tab-panel" id="img-text-decode-panel" role="tabpanel">
+                <div class="config-grid select-single-col">
+                  <div class="panel-section">
+                    <h3>1. Select Encoded Image</h3>
+                    <label class="drop-zone" id="img-text-extract-drop" for="img-text-extract-input">
+                      <input type="file" id="img-text-extract-input" accept="image/png" />
+                      <span class="drop-icon">📥</span>
+                      <strong>Upload encoded PNG image</strong>
+                      <span class="drop-help">Uses PNG format to read undamaged LSB bits.</span>
+                    </label>
+                    <div class="preview-box" id="img-text-extract-preview-container">
+                      <img id="img-text-extract-preview" alt="Selected Encoded Preview" />
+                    </div>
+                  </div>
+
+                  <div class="panel-section">
+                    <h3>2. Extraction Setup</h3>
+                    <div class="crypto-card">
+                      <label for="img-text-extract-password">Password (If Encrypted)</label>
+                      <div class="password-field">
+                        <input type="password" id="img-text-extract-password" placeholder="Enter password to decrypt..." />
+                        <button type="button" class="btn-toggle-pwd" onclick="togglePasswordVisibility('img-text-extract-password')">👁️</button>
+                      </div>
+                    </div>
+
+                    <div class="action-row" style="margin-top: 20px;">
+                      <button class="button button-primary" id="img-text-decode-btn" disabled>Extract Message</button>
+                    </div>
+                    <div class="feedback-msg" id="img-text-decode-feedback">Upload an encoded image to extract.</div>
+
+                    <h3 style="margin-top: 24px;">Extracted Secret Message</h3>
+                    <textarea id="img-text-extracted-message" rows="5" readonly placeholder="Extracted text will appear here..."></textarea>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- View 3: Image File Hiding -->
+        <section class="tab-view" id="view-image-file" aria-labelledby="img-file-heading">
+          <div class="view-header">
+            <div>
+              <h2 id="img-file-heading">Image File Hiding</h2>
+              <p class="subtitle">Embed any file (PDF, TXT, JSON, etc.) inside an image. Restores the exact file details on extraction.</p>
+            </div>
+            <span class="badge badge-success">Working Tool</span>
+          </div>
+
+          <div class="tool-layout">
+            <div class="tab-container">
+              <div class="tabs-header" role="tablist">
+                <button class="tab-button active" id="img-file-encode-tab" role="tab" aria-selected="true" aria-controls="img-file-encode-panel">Hide File</button>
+                <button class="tab-button" id="img-file-decode-tab" role="tab" aria-selected="false" aria-controls="img-file-decode-panel">Extract File</button>
+              </div>
+
+              <!-- HIDE FILE PANEL -->
+              <div class="tab-panel active" id="img-file-encode-panel" role="tabpanel">
+                <div class="config-grid">
+                  <!-- Col 1: Cover Image & File Select -->
+                  <div class="panel-section">
+                    <h3>1. Select Cover Image</h3>
+                    <label class="drop-zone" id="img-file-cover-drop" for="img-file-cover-input">
+                      <input type="file" id="img-file-cover-input" accept="image/png,image/jpeg,image/webp" />
+                      <span class="drop-icon">🖼️</span>
+                      <strong>Drag cover image here or click</strong>
+                      <span class="drop-help">PNG, JPG, or WebP. Larger images hold larger files.</span>
+                    </label>
+                    <div class="preview-box" id="img-file-cover-preview-container">
+                      <img id="img-file-cover-preview" alt="Selected Cover Preview" />
+                      <div class="metadata-row" id="img-file-meta">
+                        <div><strong>Size:</strong> <span class="meta-val">-</span></div>
+                        <div><strong>Max Capacity:</strong> <span class="meta-val">-</span></div>
+                      </div>
+                    </div>
+
+                    <h3 style="margin-top: 24px;">2. Select File to Hide</h3>
+                    <label class="drop-zone drop-zone-sub" id="img-file-payload-drop" for="img-file-payload-input">
+                      <input type="file" id="img-file-payload-input" />
+                      <span class="drop-icon">📎</span>
+                      <strong>Select target file to hide</strong>
+                      <span class="drop-help" id="img-file-selected-name">No file selected (Max recommended 5MB).</span>
+                    </label>
+                  </div>
+
+                  <!-- Col 2: Settings & Action -->
+                  <div class="panel-section">
+                    <h3>3. Encryption Settings</h3>
+                    <div class="crypto-card">
+                      <label class="toggle-switch">
+                        <input type="checkbox" id="img-file-encrypt-toggle" />
+                        <span class="switch-slider"></span>
+                        <strong class="switch-label">Enable AES-GCM 256-bit Encryption</strong>
+                      </label>
+                      
+                      <div class="crypto-inputs hidden" id="img-file-crypto-inputs">
+                        <label for="img-file-password">Secret Password</label>
+                        <div class="password-field">
+                          <input type="password" id="img-file-password" placeholder="Enter secure password..." autocomplete="new-password" />
+                          <button type="button" class="btn-toggle-pwd" onclick="togglePasswordVisibility('img-file-password')">👁️</button>
+                        </div>
+                        <p class="crypto-warning">⚠️ Warning: If the password is forgotten, the hidden file cannot be recovered.</p>
+                      </div>
+                    </div>
+
+                    <div class="capacity-status" style="margin-top: 24px;">
+                      <div class="capacity-bar">
+                        <div class="capacity-progress" id="img-file-capacity-progress"></div>
+                      </div>
+                      <div class="capacity-labels">
+                        <span id="img-file-payload-size">File size: 0 bytes</span>
+                        <span id="img-file-capacity-total">Max capacity: 0 bytes</span>
+                      </div>
+                    </div>
+
+                    <div class="action-row" style="margin-top: 20px;">
+                      <button class="button button-primary" id="img-file-encode-btn" disabled>Hide File</button>
+                    </div>
+                    <div class="feedback-msg" id="img-file-encode-feedback">Select cover image and payload file to begin.</div>
+                  </div>
+                </div>
+
+                <!-- Result Card -->
+                <div class="result-card hidden" id="img-file-result-card">
+                  <div class="result-header">
+                    <h3>🎉 Encoded Output Image</h3>
+                    <span class="badge badge-success">Success</span>
+                  </div>
+                  <div class="result-body">
+                    <div class="result-preview-frame">
+                      <img id="img-file-encoded-preview" alt="Encoded Result" />
+                    </div>
+                    <div class="result-details">
+                      <p>Your payload file has been successfully packed. The output is a standard lossless PNG.</p>
+                      <a class="button button-primary" id="img-file-download" download="stegolab-file-encoded.png">Download Encoded PNG</a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- EXTRACT FILE PANEL -->
+              <div class="tab-panel" id="img-file-decode-panel" role="tabpanel">
+                <div class="config-grid select-single-col">
+                  <div class="panel-section">
+                    <h3>1. Select Encoded Image</h3>
+                    <label class="drop-zone" id="img-file-extract-drop" for="img-file-extract-input">
+                      <input type="file" id="img-file-extract-input" accept="image/png" />
+                      <span class="drop-icon">📥</span>
+                      <strong>Upload encoded PNG image</strong>
+                      <span class="drop-help">Reads LSB pixels to extract embedded files.</span>
+                    </label>
+                    <div class="preview-box" id="img-file-extract-preview-container">
+                      <img id="img-file-extract-preview" alt="Selected Encoded Preview" />
+                    </div>
+                  </div>
+
+                  <div class="panel-section">
+                    <h3>2. Extraction Setup</h3>
+                    <div class="crypto-card">
+                      <label for="img-file-extract-password">Password (If Encrypted)</label>
+                      <div class="password-field">
+                        <input type="password" id="img-file-extract-password" placeholder="Enter password to decrypt..." />
+                        <button type="button" class="btn-toggle-pwd" onclick="togglePasswordVisibility('img-file-extract-password')">👁️</button>
+                      </div>
+                    </div>
+
+                    <div class="action-row" style="margin-top: 20px;">
+                      <button class="button button-primary" id="img-file-decode-btn" disabled>Extract File</button>
+                    </div>
+                    <div class="feedback-msg" id="img-file-decode-feedback">Upload an encoded PNG to extract your file.</div>
+
+                    <!-- Extracted File Info Box -->
+                    <div class="extracted-file-box hidden" id="extracted-file-box">
+                      <div class="file-icon">📎</div>
+                      <div class="file-details">
+                        <strong id="extracted-file-name">filename.txt</strong>
+                        <span id="extracted-file-meta">text/plain - 0 bytes</span>
+                      </div>
+                      <button class="button button-success" id="img-file-download-extracted">Download Extracted File</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- View 4: Audio WAV Steganography -->
+        <section class="tab-view" id="view-audio-text" aria-labelledby="audio-stego-heading">
+          <div class="view-header">
+            <div>
+              <h2 id="audio-stego-heading">Audio WAV Steganography</h2>
+              <p class="subtitle">Embed secret text inside uncompressed PCM WAV files. Sub-audible LSB injection ensures audio transparency.</p>
+            </div>
+            <span class="badge badge-success">Working Tool</span>
+          </div>
+
+          <div class="tool-layout">
+            <div class="tab-container">
+              <div class="tabs-header" role="tablist">
+                <button class="tab-button active" id="audio-encode-tab" role="tab" aria-selected="true" aria-controls="audio-encode-panel">Hide Message</button>
+                <button class="tab-button" id="audio-decode-tab" role="tab" aria-selected="false" aria-controls="audio-decode-panel">Extract Message</button>
+              </div>
+
+              <!-- AUDIO ENCODE PANEL -->
+              <div class="tab-panel active" id="audio-encode-panel" role="tabpanel">
+                <div class="config-grid">
+                  <!-- Col 1: Audio Selection -->
+                  <div class="panel-section">
+                    <h3>1. Select Cover Audio</h3>
+                    <label class="drop-zone" id="audio-drop-zone" for="audio-input">
+                      <input type="file" id="audio-input" accept="audio/wav,audio/x-wav" />
+                      <span class="drop-icon">📻</span>
+                      <strong>Select or drag a WAV file</strong>
+                      <span class="drop-help">Only uncompressed PCM WAV files are supported. MP3 or compressed WAV are not supported.</span>
+                    </label>
+
+                    <div class="audio-info-card hidden" id="audio-info-box">
+                      <h4>🎵 Audio Specifications</h4>
+                      <dl class="spec-list">
+                        <div><dt>Channels:</dt><dd id="audio-channels">-</dd></div>
+                        <div><dt>Sample Rate:</dt><dd id="audio-rate">- Hz</dd></div>
+                        <div><dt>Bit Depth:</dt><dd id="audio-bits">- bit</dd></div>
+                        <div><dt>Total Samples:</dt><dd id="audio-samples">-</dd></div>
+                        <div><dt>Max Capacity:</dt><dd id="audio-capacity">-</dd></div>
+                      </dl>
+                      <div class="player-wrapper">
+                        <label>Original Audio:</label>
+                        <audio id="audio-player-original" controls></audio>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Col 2: Settings & Hide -->
+                  <div class="panel-section">
+                    <h3>2. Encryption Settings</h3>
+                    <div class="crypto-card">
+                      <label class="toggle-switch">
+                        <input type="checkbox" id="audio-encrypt-toggle" />
+                        <span class="switch-slider"></span>
+                        <strong class="switch-label">Enable AES-GCM 256-bit Encryption</strong>
+                      </label>
+                      
+                      <div class="crypto-inputs hidden" id="audio-crypto-inputs">
+                        <label for="audio-password">Secret Password</label>
+                        <div class="password-field">
+                          <input type="password" id="audio-password" placeholder="Enter secure password..." autocomplete="new-password" />
+                          <button type="button" class="btn-toggle-pwd" onclick="togglePasswordVisibility('audio-password')">👁️</button>
+                        </div>
+                        <p class="crypto-warning">⚠️ Warning: If the password is forgotten, the hidden message cannot be recovered.</p>
+                      </div>
+                    </div>
+
+                    <h3 style="margin-top: 24px;">3. Secret Message</h3>
+                    <textarea id="audio-message" rows="5" placeholder="Type the secret message here..."></textarea>
+                    
+                    <div class="capacity-status">
+                      <div class="capacity-bar">
+                        <div class="capacity-progress" id="audio-capacity-progress"></div>
+                      </div>
+                      <div class="capacity-labels">
+                        <span id="audio-message-size">0 bytes</span>
+                        <span id="audio-capacity-total">Max capacity: 0 bytes</span>
+                      </div>
+                    </div>
+
+                    <div class="action-row" style="margin-top: 20px;">
+                      <button class="button button-primary" id="audio-encode-btn" disabled>Hide Message</button>
+                    </div>
+                    <div class="feedback-msg" id="audio-encode-feedback">Upload a WAV cover audio to begin.</div>
+                  </div>
+                </div>
+
+                <!-- Result Card -->
+                <div class="result-card hidden" id="audio-result-card">
+                  <div class="result-header">
+                    <h3>🎉 Encoded Output Audio</h3>
+                    <span class="badge badge-success">Success</span>
+                  </div>
+                  <div class="result-body-audio">
+                    <p>Your message has been hidden inside the audio samples. For 16-bit WAV files, bits are stored exclusively in the low-byte of each sample, ensuring the output audio contains zero audible artifacts.</p>
+                    <div class="player-wrapper" style="margin: 16px 0;">
+                      <label>Encoded Audio Player:</label>
+                      <audio id="audio-player-encoded" controls></audio>
+                    </div>
+                    <a class="button button-primary" id="audio-download" download="stegolab-encoded.wav">Download Encoded WAV</a>
+                  </div>
+                </div>
+              </div>
+
+              <!-- AUDIO DECODE PANEL -->
+              <div class="tab-panel" id="audio-decode-panel" role="tabpanel">
+                <div class="config-grid select-single-col">
+                  <div class="panel-section">
+                    <h3>1. Select Encoded WAV Audio</h3>
+                    <label class="drop-zone" id="audio-extract-drop" for="audio-extract-input">
+                      <input type="file" id="audio-extract-input" accept="audio/wav,audio/x-wav" />
+                      <span class="drop-icon">📥</span>
+                      <strong>Upload encoded WAV file</strong>
+                      <span class="drop-help">Reads undamaged PCM samples to retrieve LSB data.</span>
+                    </label>
+                  </div>
+
+                  <div class="panel-section">
+                    <h3>2. Extraction Setup</h3>
+                    <div class="crypto-card">
+                      <label for="audio-extract-password">Password (If Encrypted)</label>
+                      <div class="password-field">
+                        <input type="password" id="audio-extract-password" placeholder="Enter password to decrypt..." />
+                        <button type="button" class="btn-toggle-pwd" onclick="togglePasswordVisibility('audio-extract-password')">👁️</button>
+                      </div>
+                    </div>
+
+                    <div class="action-row" style="margin-top: 20px;">
+                      <button class="button button-primary" id="audio-decode-btn" disabled>Extract Message</button>
+                    </div>
+                    <div class="feedback-msg" id="audio-extract-feedback">Upload an encoded WAV to extract.</div>
+
+                    <h3 style="margin-top: 24px;">Extracted Secret Message</h3>
+                    <textarea id="audio-extracted-message" rows="5" readonly placeholder="Extracted text will appear here..."></textarea>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- View 5: Video Steganography (Working) -->
+        <section class="tab-view" id="view-video-sim" aria-labelledby="video-sim-heading">
+          <div class="view-header">
+            <div>
+              <h2 id="video-sim-heading">Video Steganography</h2>
+              <p class="subtitle">Hide secret text inside video files using container-append steganography. The video plays identically in any player.</p>
+            </div>
+            <span class="badge badge-success">Working Tool</span>
+          </div>
+
+          <div class="info-alert info-alert-warn" style="margin-bottom: 24px;">
+            <strong>ℹ️ How It Works:</strong> Instead of modifying video pixels (which get destroyed by codec compression), StegoLab appends your encrypted/plain message bytes <strong>after the video stream</strong> using a signed <code>STGV</code> marker. The video plays perfectly in any player. <strong>Do not re-encode or convert the file after downloading — this will strip the appended data.</strong>
+          </div>
+
+          <div class="tool-layout">
+            <div class="tab-container">
+              <div class="tabs-header" role="tablist">
+                <button class="tab-button active" id="video-encode-tab" role="tab" aria-selected="true" aria-controls="video-encode-panel">Hide Message</button>
+                <button class="tab-button" id="video-decode-tab" role="tab" aria-selected="false" aria-controls="video-decode-panel">Extract Message</button>
+                <button class="tab-button" id="video-demo-tab" role="tab" aria-selected="false" aria-controls="video-demo-panel">Compression Demo</button>
+              </div>
+
+              <!-- VIDEO HIDE PANEL -->
+              <div class="tab-panel active" id="video-encode-panel" role="tabpanel">
+                <div class="config-grid">
+                  <div class="panel-section">
+                    <h3>1. Select Cover Video</h3>
+                    <label class="drop-zone" id="video-drop-zone" for="video-input">
+                      <input type="file" id="video-input" accept="video/mp4,video/webm,video/quicktime,video/x-msvideo" />
+                      <span class="drop-icon">🎬</span>
+                      <strong>Upload a video file</strong>
+                      <span class="drop-help">Supports MP4, WebM, MOV, AVI (Max 20MB recommended).</span>
+                    </label>
+                    <div class="video-container hidden" id="video-preview-wrapper" style="margin-top: 16px;">
+                      <video id="video-preview" controls muted></video>
+                    </div>
+                    <div class="metadata-row hidden" id="video-file-meta" style="margin-top: 12px;">
+                      <div><strong>File:</strong> <span class="meta-val" id="video-file-name">-</span></div>
+                      <div><strong>Size:</strong> <span class="meta-val" id="video-file-size">-</span></div>
+                    </div>
+                  </div>
+
+                  <div class="panel-section">
+                    <h3>2. Encryption Settings</h3>
+                    <div class="crypto-card">
+                      <label class="toggle-switch">
+                        <input type="checkbox" id="video-encrypt-toggle" />
+                        <span class="switch-slider"></span>
+                        <strong class="switch-label">Enable AES-GCM 256-bit Encryption</strong>
+                      </label>
+                      <div class="crypto-inputs hidden" id="video-crypto-inputs">
+                        <label for="video-encode-password">Secret Password</label>
+                        <div class="password-field">
+                          <input type="password" id="video-encode-password" placeholder="Enter secure password..." autocomplete="new-password" />
+                          <button type="button" class="btn-toggle-pwd" onclick="togglePasswordVisibility('video-encode-password')">👁️</button>
+                        </div>
+                        <p class="crypto-warning">⚠️ Warning: If the password is forgotten, the hidden message cannot be recovered.</p>
+                      </div>
+                    </div>
+
+                    <h3 style="margin-top: 24px;">3. Secret Message</h3>
+                    <textarea id="video-encode-message" rows="5" placeholder="Type the secret message to hide in the video..."></textarea>
+
+                    <div class="capacity-status">
+                      <div class="capacity-labels">
+                        <span id="video-message-size">0 bytes</span>
+                        <span id="video-capacity-label">No file size limit for container method</span>
+                      </div>
+                    </div>
+
+                    <div class="action-row" style="margin-top: 20px;">
+                      <button class="button button-primary" id="video-encode-btn" disabled>Hide Message in Video</button>
+                    </div>
+                    <div class="feedback-msg" id="video-encode-feedback">Upload a video and enter a message to begin.</div>
+                  </div>
+                </div>
+
+                <!-- Result Card -->
+                <div class="result-card hidden" id="video-encode-result">
+                  <div class="result-header">
+                    <h3>🎉 Encoded Video Ready</h3>
+                    <span class="badge badge-success">Success</span>
+                  </div>
+                  <div class="result-body-audio">
+                    <p>Your message has been appended to the video container. The video below plays identically to the original — no visual difference is visible. Share or store this file and use the <strong>Extract Message</strong> tab to retrieve the message later.</p>
+                    <div style="margin: 16px 0;">
+                      <video id="video-encoded-player" controls muted style="width:100%; border-radius: 8px; max-height: 240px;"></video>
+                    </div>
+                    <a class="button button-primary" id="video-encode-download" download="stegolab-encoded-video.mp4">Download Encoded Video</a>
+                  </div>
+                </div>
+              </div>
+
+              <!-- VIDEO EXTRACT PANEL -->
+              <div class="tab-panel" id="video-decode-panel" role="tabpanel">
+                <div class="config-grid select-single-col">
+                  <div class="panel-section">
+                    <h3>1. Upload Encoded Video</h3>
+                    <label class="drop-zone" id="video-extract-drop" for="video-extract-input">
+                      <input type="file" id="video-extract-input" accept="video/mp4,video/webm,video/quicktime,video/x-msvideo" />
+                      <span class="drop-icon">📥</span>
+                      <strong>Upload encoded video file</strong>
+                      <span class="drop-help">Must be the original encoded video without re-encoding or format conversion.</span>
+                    </label>
+                  </div>
+
+                  <div class="panel-section">
+                    <h3>2. Extraction Setup</h3>
+                    <div class="crypto-card">
+                      <label for="video-extract-password">Password (If Encrypted)</label>
+                      <div class="password-field">
+                        <input type="password" id="video-extract-password" placeholder="Enter password to decrypt..." />
+                        <button type="button" class="btn-toggle-pwd" onclick="togglePasswordVisibility('video-extract-password')">👁️</button>
+                      </div>
+                    </div>
+
+                    <div class="action-row" style="margin-top: 20px;">
+                      <button class="button button-primary" id="video-decode-btn" disabled>Extract Message</button>
+                    </div>
+                    <div class="feedback-msg" id="video-decode-feedback">Upload an encoded video to extract the hidden message.</div>
+
+                    <h3 style="margin-top: 24px;">Extracted Secret Message</h3>
+                    <textarea id="video-extracted-message" rows="6" readonly placeholder="Extracted message will appear here..."></textarea>
+                  </div>
+                </div>
+              </div>
+
+              <!-- COMPRESSION DEMO PANEL (Educational) -->
+              <div class="tab-panel" id="video-demo-panel" role="tabpanel">
+                <div class="info-alert info-alert-warn" style="margin-bottom: 20px;">
+                  <strong>📚 Educational Tool:</strong> This demo shows <em>why</em> raw LSB in video frames fails. Traditional pixel-level LSB is destroyed by codec DCT compression. This is why StegoLab uses container-append instead.
+                </div>
+                <div class="config-grid">
+                  <div class="panel-section">
+                    <h3>Select Sample Video</h3>
+                    <p style="font-size:0.82rem; color: var(--ink-muted); margin-bottom:10px;">The same uploaded video is reused here. Go to the Hide tab first and upload a video.</p>
+                    <div class="video-container" id="video-demo-wrapper" style="border: 1px dashed var(--border-color);">
+                      <video id="video-demo-player" controls muted></video>
+                    </div>
+                    <div class="action-row" style="margin-top: 12px;">
+                      <button class="button button-primary" id="video-btn-simulate" disabled>Capture Frame &amp; Simulate LSB</button>
+                    </div>
+                  </div>
+
+                  <div class="panel-section">
+                    <h3>Compression Distortion Result</h3>
+                    <div class="sim-output-box hidden" id="video-sim-output">
+                      <div class="sim-meta-row">
+                        <div><strong>Frame:</strong> <span id="video-frame-num">#0</span></div>
+                        <div><strong>Resolution:</strong> <span id="video-frame-res">0x0</span></div>
+                      </div>
+                      <div class="sim-split-canvas">
+                        <div>
+                          <h5>Original Frame (LSB Modified)</h5>
+                          <canvas id="video-canvas-original"></canvas>
+                        </div>
+                        <div>
+                          <h5>After JPEG Compression</h5>
+                          <canvas id="video-canvas-stego"></canvas>
+                        </div>
+                      </div>
+                      <div class="compression-demonstrator" style="margin-top: 20px;">
+                        <h4>📉 Quality Slider</h4>
+                        <p>Lower quality = more bit errors = message unreadable.</p>
+                        <div class="slider-row">
+                          <label for="video-compression-slider">Quality:</label>
+                          <input type="range" id="video-compression-slider" min="1" max="100" value="95" />
+                          <span id="video-slider-val">95%</span>
+                        </div>
+                        <div class="compression-results-grid">
+                          <div class="comp-box">
+                            <strong>Lossy Codec Simulation</strong>
+                            <canvas id="video-canvas-compressed"></canvas>
+                          </div>
+                          <div class="comp-box">
+                            <strong>Readability</strong>
+                            <div class="readability-badge" id="video-readability-status">Run simulation first</div>
+                            <p class="comp-detail" id="video-comp-details">Upload video and capture a frame to see results.</p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </section>
+
+        <!-- View 6: Learn & Safety Hub -->
+        <section class="tab-view" id="view-learn-hub" aria-labelledby="learn-hub-heading">
+          <div class="view-header">
+            <div>
+              <h2 id="learn-hub-heading">Educational Learn & Safety Hub</h2>
+              <p class="subtitle">Deep dive into steganography concepts, mechanics, cryptography limits, and ethical guidelines.</p>
+            </div>
+            <span class="badge badge-gray">Resources</span>
+          </div>
+
+          <div class="learn-grid">
+            <article class="learn-card">
+              <h3>What is Steganography?</h3>
+              <p>
+                Steganography is the art and science of hiding communication. Unlike encryption, which makes content unreadable but visible to observers, steganography hides the <strong>existence</strong> of the message inside carrier media.
+              </p>
+            </article>
+
+            <article class="learn-card">
+              <h3>Steganography vs. Encryption</h3>
+              <div class="compare-table-wrapper">
+                <table class="compare-table">
+                  <thead>
+                    <tr>
+                      <th>Feature</th>
+                      <th>Encryption (AES)</th>
+                      <th>Steganography (LSB)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><strong>Core Goal</strong></td>
+                      <td>Confidentiality of content</td>
+                      <td>Concealment of communication</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Visibility</strong></td>
+                      <td>Evident (Ciphertext looks random)</td>
+                      <td>Inconspicuous (Looks like normal image/audio)</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Key Dependency</strong></td>
+                      <td>Requires secret key to read</td>
+                      <td>Requires algorithm knowledge + optional password</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Best Practice</strong></td>
+                      <td colspan="2">Combine both: Encrypt the message first, then hide it inside a carrier.</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </article>
+
+            <article class="learn-card">
+              <h3>How Image LSB Steganography Works</h3>
+              <p>
+                A standard color pixel consists of Red, Green, and Blue channels, each represented by a byte (0–255).
+                For example, a pixel with color <strong>#2563EB</strong> has R=37, G=99, B=235.
+              </p>
+              <div class="binary-demo-row">
+                <div class="channel-val">
+                  <strong>Red Channel (37):</strong>
+                  <span class="mono">0010010<mark class="bit-tag">1</mark></span>
+                </div>
+                <div class="channel-val">
+                  <strong>Green Channel (99):</strong>
+                  <span class="mono">0110001<mark class="bit-tag">1</mark></span>
+                </div>
+                <div class="channel-val">
+                  <strong>Blue Channel (235):</strong>
+                  <span class="mono">1110101<mark class="bit-tag">1</mark></span>
+                </div>
+              </div>
+              <p>
+                By replacing the highlighted 0-th bit (LSB) of each channel with our data bit, we change the color values by at most <strong>1 unit</strong> (e.g. Red changes from 37 to 36). This change is imperceptible to the human eye.
+              </p>
+            </article>
+
+            <article class="learn-card">
+              <h3>WAV Audio LSB & Noise Reduction</h3>
+              <p>
+                Digital WAV audio represents sound amplitudes using samples (8-bit or 16-bit integers). In 16-bit PCM WAV, modifying the LSB of the higher byte of a sample would modify the amplitude by <strong>256 units</strong>, causing an audible hissing noise.
+              </p>
+              <p>
+                <strong>StegoLab's Safety Implementation:</strong> For 16-bit WAV audio, bits are written exclusively to the LSB of the **least significant byte (low-value byte)** of each 16-bit sample. The sound quality remains perfectly transparent.
+              </p>
+            </article>
+
+            <article class="learn-card">
+              <h3>Why Passwords and Salts Matter</h3>
+              <p>
+                Standard LSB is easily reverse-engineered once the layout rules are known. To combat this, StegoLab supports optional password protection.
+              </p>
+              <ul>
+                <li><strong>PBKDF2-HMAC-SHA256 (200,000 Iterations):</strong> Converts the password and a random 16-byte salt into a highly secure 256-bit encryption key. This process makes brute-force attacks extremely slow.</li>
+                <li><strong>AES-GCM 256-bit:</strong> Encrypts the payload with a unique 12-byte initialization vector (IV) to prevent cryptographic leakage.</li>
+              </ul>
+            </article>
+
+            <article class="learn-card learn-card-danger">
+              <h3>Safety & Ethics Declaration</h3>
+              <p>
+                StegoLab is built solely for educational exploration, proof-of-concept design, and ethical privacy experiments.
+              </p>
+              <ul>
+                <li>Do not attempt to use steganography to conceal illegal, malicious, or harmful content.</li>
+                <li>Be aware that steganography is <strong>volatile</strong>: lossy codecs, JPEG conversions, resizing, screenshot filters, or social media uploads strip LSB bits, destroying the message.</li>
+                <li>Do not store critical information using steganography without maintaining unencoded backups.</li>
+              </ul>
+            </article>
+          </div>
+        </section>
+
+      </main>
+    </div>
+
+    <!-- Script loading -->
+    <script src="script.js"></script>
+  </body>
+</html>
