@@ -812,6 +812,10 @@ textarea:focus {
   color: var(--success);
 }
 
+.feedback-msg.is-warning {
+  color: var(--warning);
+}
+
 .feedback-msg.is-error {
   color: var(--danger);
 }
