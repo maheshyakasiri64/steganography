@@ -2,6 +2,9 @@
 const MAGIC = new Uint8Array([83, 84, 69, 71]); // "STEG"
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
+const MB = 1024 * 1024;
+const UPLOAD_LIMIT_BYTES = 20 * MB;
+const IMAGE_FILE_MARKER = new Uint8Array([83, 84, 71, 70]); // "STGF"
 
 // System State
 const state = {
@@ -356,6 +359,82 @@ function bytesToFriendlySize(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+function getFileBaseName(filename, fallback = "download") {
+  const cleanName = (filename || fallback).split(/[/\\]/).pop() || fallback;
+  const dotIndex = cleanName.lastIndexOf(".");
+  return dotIndex > 0 ? cleanName.slice(0, dotIndex) : cleanName;
+}
+
+function getPngDownloadName(filename) {
+  return `${getFileBaseName(filename, "encoded-image")}.png`;
+}
+
+function assertUploadLimit(file, label = "File") {
+  if (!file) {
+    throw new Error(`${label} is required.`);
+  }
+
+  if (file.size > UPLOAD_LIMIT_BYTES) {
+    throw new Error(`${label} exceeds the ${bytesToFriendlySize(UPLOAD_LIMIT_BYTES)} upload limit.`);
+  }
+}
+
+function canvasToBlob(canvas, type = "image/png") {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob((blob) => {
+      if (blob) {
+        resolve(blob);
+      } else {
+        reject(new Error("Could not create output image."));
+      }
+    }, type);
+  });
+}
+
+function markerMatches(data, offset, marker) {
+  return marker.every((byte, index) => data[offset + index] === byte);
+}
+
+function appendPacketWithMarker(carrierBytes, packet, marker) {
+  const footer = new Uint8Array(4);
+  footer[0] = (packet.length >>> 24) & 255;
+  footer[1] = (packet.length >>> 16) & 255;
+  footer[2] = (packet.length >>> 8) & 255;
+  footer[3] = packet.length & 255;
+
+  const output = new Uint8Array(carrierBytes.length + packet.length + marker.length + footer.length);
+  output.set(carrierBytes, 0);
+  output.set(packet, carrierBytes.length);
+  output.set(marker, carrierBytes.length + packet.length);
+  output.set(footer, carrierBytes.length + packet.length + marker.length);
+  return output;
+}
+
+async function readAppendedPacketFromFile(file, marker) {
+  if (!file) return null;
+
+  const data = new Uint8Array(await file.arrayBuffer());
+  const footerLength = marker.length + 4;
+  if (data.length < footerLength) return null;
+
+  const markerOffset = data.length - footerLength;
+  if (!markerMatches(data, markerOffset, marker)) return null;
+
+  const lengthOffset = markerOffset + marker.length;
+  const packetLength =
+    (data[lengthOffset] << 24) |
+    (data[lengthOffset + 1] << 16) |
+    (data[lengthOffset + 2] << 8) |
+    data[lengthOffset + 3];
+
+  const packetStart = markerOffset - packetLength;
+  if (packetLength <= 0 || packetStart < 0) {
+    throw new Error("StegoLab image file payload appears corrupted or truncated.");
+  }
+
+  return data.subarray(packetStart, markerOffset);
+}
+
 function getCapacityBytes(width, height) {
   // LSB across 3 channels (RGB) per pixel minus version 2 header size (11 bytes)
   return Math.max(0, Math.floor((width * height * 3) / 8) - 11);
@@ -365,6 +444,7 @@ function setFeedback(element, message, type = "") {
   element.textContent = message;
   element.className = "feedback-msg";
   if (type === "success") element.classList.add("is-success");
+  if (type === "warning") element.classList.add("is-warning");
   if (type === "error") element.classList.add("is-error");
 }
 
@@ -478,14 +558,16 @@ function loadImage(file) {
       reject(new Error("Please upload a valid image file."));
       return;
     }
-    if (file.size > 20 * 1024 * 1024) {
-      reject(new Error("Image size exceeds the 20MB prototype limit."));
+    try {
+      assertUploadLimit(file, "Image");
+    } catch (err) {
+      reject(err);
       return;
     }
     const url = URL.createObjectURL(file);
     const img = new Image();
     img.onload = () => {
-      resolve({ img, url, width: img.naturalWidth, height: img.naturalHeight, name: file.name });
+      resolve({ img, url, width: img.naturalWidth, height: img.naturalHeight, name: file.name, file });
     };
     img.onerror = () => {
       URL.revokeObjectURL(url);
@@ -603,6 +685,13 @@ function handleImageTextCoverSelect(file) {
     
     updateImageTextStatus();
   }).catch((err) => {
+    state.imgTextCover = null;
+    clearFilePreview(els.imgTextPrevContainer, els.imgTextPrev);
+    els.imgTextMeta.innerHTML = `
+      <div><strong>Size:</strong> <span class="meta-val">-</span></div>
+      <div><strong>Max Capacity:</strong> <span class="meta-val">-</span></div>
+    `;
+    updateImageTextStatus();
     setFeedback(els.imgTextEncodeFeedback, err.message, "error");
   });
 }
@@ -682,6 +771,7 @@ async function runImageTextEncoding() {
       
       els.imgTextEncodedPrev.src = state.imgTextEncodedUrl;
       els.imgTextDownload.href = state.imgTextEncodedUrl;
+      els.imgTextDownload.download = getPngDownloadName(state.imgTextCover.name);
       
       els.imgTextResultCard.classList.remove("hidden");
       setFeedback(els.imgTextEncodeFeedback, "Encoding successful! Click Download below.", "success");
@@ -700,6 +790,9 @@ function handleImageTextExtractSelect(file) {
     els.imgTextDecodeBtn.disabled = false;
     setFeedback(els.imgTextDecodeFeedback, "Ready to extract message.", "success");
   }).catch((err) => {
+    state.imgTextExtract = null;
+    clearFilePreview(els.imgTextExtractPrevContainer, els.imgTextExtractPrev);
+    els.imgTextDecodeBtn.disabled = true;
     setFeedback(els.imgTextDecodeFeedback, err.message, "error");
   });
 }
@@ -803,17 +896,29 @@ function handleImageFileCoverSelect(file) {
     
     els.imgFileMeta.innerHTML = `
       <div><strong>Size:</strong> <span class="meta-val">${loaded.width}x${loaded.height}px</span></div>
-      <div><strong>Max Capacity:</strong> <span class="meta-val">${bytesToFriendlySize(capacity)}</span></div>
+      <div><strong>Pixel Capacity:</strong> <span class="meta-val">${bytesToFriendlySize(capacity)}</span></div>
     `;
     updateImageFileStatus();
   }).catch((err) => {
+    state.imgFileCover = null;
+    clearFilePreview(els.imgFileCoverPrevContainer, els.imgFileCoverPrev);
+    els.imgFileMeta.innerHTML = `
+      <div><strong>Size:</strong> <span class="meta-val">-</span></div>
+      <div><strong>Pixel Capacity:</strong> <span class="meta-val">-</span></div>
+    `;
+    updateImageFileStatus();
     setFeedback(els.imgFileEncodeFeedback, err.message, "error");
   });
 }
 
 function handleImageFilePayloadSelect(file) {
-  if (file.size > 10 * 1024 * 1024) {
-    setFeedback(els.imgFileEncodeFeedback, "Payload file exceeds prototype limit (10MB).", "error");
+  try {
+    assertUploadLimit(file, "Payload file");
+  } catch (err) {
+    state.imgFilePayload = null;
+    els.imgFileSelectedName.textContent = `No file selected (Max ${bytesToFriendlySize(UPLOAD_LIMIT_BYTES)}).`;
+    updateImageFileStatus();
+    setFeedback(els.imgFileEncodeFeedback, err.message, "error");
     return;
   }
   
@@ -846,28 +951,32 @@ function updateImageFileStatus() {
   const metaBytes = 4 + encoder.encode(state.imgFilePayload.name).length + encoder.encode(state.imgFilePayload.type).length;
   const payloadTotal = metaBytes + state.imgFilePayload.bytes.length;
   
-  const estimatedBytes = isEncrypted ? (28 + payloadTotal) : payloadTotal;
+  const estimatedBytes = isEncrypted ? (44 + payloadTotal) : payloadTotal;
   els.imgFilePayloadSize.textContent = `Estimated size: ${bytesToFriendlySize(estimatedBytes)}`;
-  els.imgFileCapacityTotal.textContent = `Max capacity: ${bytesToFriendlySize(capacity)}`;
+  els.imgFileCapacityTotal.textContent = `Pixel LSB capacity: ${bytesToFriendlySize(capacity)}`;
 
-  const percent = Math.min(100, (estimatedBytes / capacity) * 100);
+  const percent = capacity > 0 ? Math.min(100, (estimatedBytes / capacity) * 100) : 100;
   els.imgFileProgress.style.width = `${percent}%`;
 
-  if (estimatedBytes > capacity) {
-    els.imgFileProgress.style.backgroundColor = "var(--danger)";
-    setFeedback(els.imgFileEncodeFeedback, "Payload file is too large for this image capacity.", "error");
-    els.imgFileEncodeBtn.disabled = true;
-    return;
-  }
-
-  els.imgFileProgress.style.backgroundColor = "var(--primary)";
-
   if (isEncrypted && !password) {
+    els.imgFileProgress.style.backgroundColor = "var(--primary)";
     setFeedback(els.imgFileEncodeFeedback, "Password is required when encryption is enabled.", "error");
     els.imgFileEncodeBtn.disabled = true;
     return;
   }
 
+  if (estimatedBytes > capacity) {
+    els.imgFileProgress.style.backgroundColor = "var(--warning)";
+    setFeedback(
+      els.imgFileEncodeFeedback,
+      `File is under the ${bytesToFriendlySize(UPLOAD_LIMIT_BYTES)} upload limit, but larger than pixel capacity. It will use PNG container mode.`,
+      "warning"
+    );
+    els.imgFileEncodeBtn.disabled = false;
+    return;
+  }
+
+  els.imgFileProgress.style.backgroundColor = "var(--primary)";
   setFeedback(els.imgFileEncodeFeedback, "Ready to encode file payload.", "success");
   els.imgFileEncodeBtn.disabled = false;
 }
@@ -890,21 +999,34 @@ async function runImageFileEncoding() {
     const packet = await createV2Packet(filePayloadBytes, 2, password);
     
     const { canvas, context } = drawImageToCanvas(state.imgFileCover.img);
-    const imgData = context.getImageData(0, 0, canvas.width, canvas.height);
-    
-    writePacketToImageData(imgData, packet);
-    context.putImageData(imgData, 0, 0);
+    const lsbCapacity = getCapacityBytes(canvas.width, canvas.height);
+    const fitsPixelLsb = packet.length - 11 <= lsbCapacity;
+    let outputBlob;
+    let successMessage;
 
-    canvas.toBlob((blob) => {
-      if (state.imgFileEncodedUrl) URL.revokeObjectURL(state.imgFileEncodedUrl);
-      state.imgFileEncodedUrl = URL.createObjectURL(blob);
-      els.imgFileEncodedPrev.src = state.imgFileEncodedUrl;
-      els.imgFileDownload.href = state.imgFileEncodedUrl;
-      els.imgFileResultCard.classList.remove("hidden");
-      
-      setFeedback(els.imgFileEncodeFeedback, "File embedded successfully!", "success");
-      els.imgFileEncodeBtn.disabled = false;
-    }, "image/png");
+    if (fitsPixelLsb) {
+      const imgData = context.getImageData(0, 0, canvas.width, canvas.height);
+      writePacketToImageData(imgData, packet);
+      context.putImageData(imgData, 0, 0);
+      outputBlob = await canvasToBlob(canvas, "image/png");
+      successMessage = "File embedded successfully using pixel LSB mode.";
+    } else {
+      const pngBlob = await canvasToBlob(canvas, "image/png");
+      const pngBytes = new Uint8Array(await pngBlob.arrayBuffer());
+      const outputBytes = appendPacketWithMarker(pngBytes, packet, IMAGE_FILE_MARKER);
+      outputBlob = new Blob([outputBytes], { type: "image/png" });
+      successMessage = "File embedded successfully using PNG container mode. Do not re-save, resize, or compress this PNG.";
+    }
+
+    if (state.imgFileEncodedUrl) URL.revokeObjectURL(state.imgFileEncodedUrl);
+    state.imgFileEncodedUrl = URL.createObjectURL(outputBlob);
+    els.imgFileEncodedPrev.src = state.imgFileEncodedUrl;
+    els.imgFileDownload.href = state.imgFileEncodedUrl;
+    els.imgFileDownload.download = getPngDownloadName(state.imgFileCover.name);
+    els.imgFileResultCard.classList.remove("hidden");
+    
+    setFeedback(els.imgFileEncodeFeedback, successMessage, "success");
+    els.imgFileEncodeBtn.disabled = false;
 
   } catch (err) {
     setFeedback(els.imgFileEncodeFeedback, err.message, "error");
@@ -919,6 +1041,9 @@ function handleImageFileExtractSelect(file) {
     els.imgFileDecodeBtn.disabled = false;
     setFeedback(els.imgFileDecodeFeedback, "Ready to extract file.", "success");
   }).catch((err) => {
+    state.imgFileExtract = null;
+    clearFilePreview(els.imgFileExtractPrevContainer, els.imgFileExtractPrev);
+    els.imgFileDecodeBtn.disabled = true;
     setFeedback(els.imgFileDecodeFeedback, err.message, "error");
   });
 }
@@ -930,11 +1055,17 @@ async function runImageFileDecoding() {
   setFeedback(els.imgFileDecodeFeedback, "Extracting file stream...", "");
 
   try {
-    const { canvas, context } = drawImageToCanvas(state.imgFileExtract.img);
-    const imgData = context.getImageData(0, 0, canvas.width, canvas.height);
     const password = els.imgFileExtractPassword.value;
-    
-    const packet = await extractPacketFromImage(imgData, password);
+    const appendedPacket = await readAppendedPacketFromFile(state.imgFileExtract.file, IMAGE_FILE_MARKER);
+    let packet;
+
+    if (appendedPacket) {
+      packet = await parsePacket(appendedPacket, password);
+    } else {
+      const { canvas, context } = drawImageToCanvas(state.imgFileExtract.img);
+      const imgData = context.getImageData(0, 0, canvas.width, canvas.height);
+      packet = await extractPacketFromImage(imgData, password);
+    }
     
     if (packet.payloadType !== 2) {
       throw new Error("Carrier holds a text message, not a file payload. Use the Image Text tool to extract.");
@@ -1073,8 +1204,13 @@ function parseWavHeader(arrayBuffer) {
 }
 
 function handleAudioCoverSelect(file) {
-  if (file.size > 20 * 1024 * 1024) {
-    setFeedback(els.audioEncodeFeedback, "Audio file exceeds prototype limit (20MB).", "error");
+  try {
+    assertUploadLimit(file, "Audio file");
+  } catch (err) {
+    state.audioCover = null;
+    els.audioInfoBox.classList.add("hidden");
+    updateAudioStatus();
+    setFeedback(els.audioEncodeFeedback, err.message, "error");
     return;
   }
 
@@ -1210,8 +1346,12 @@ function writePacketToAudio(data, startIndex, bitsPerSample, packet) {
 }
 
 function handleAudioExtractSelect(file) {
-  if (file.size > 20 * 1024 * 1024) {
-    setFeedback(els.audioExtractFeedback, "Audio exceeds prototype limit (20MB).", "error");
+  try {
+    assertUploadLimit(file, "Encoded audio file");
+  } catch (err) {
+    state.audioExtract = null;
+    els.audioDecodeBtn.disabled = true;
+    setFeedback(els.audioExtractFeedback, err.message, "error");
     return;
   }
   
@@ -1385,8 +1525,15 @@ function initVideoTool() {
 }
 
 function handleVideoSelect(file) {
-  if (file.size > 100 * 1024 * 1024) {
-    setFeedback(document.getElementById("video-encode-feedback"), "Video exceeds 100MB limit for this prototype.", "error");
+  const feedback = document.getElementById("video-encode-feedback");
+
+  try {
+    assertUploadLimit(file, "Video file");
+  } catch (err) {
+    state.videoFile = null;
+    document.getElementById("video-encode-result").classList.add("hidden");
+    updateVideoEncodeStatus();
+    setFeedback(feedback, err.message, "error");
     return;
   }
 
@@ -1501,9 +1648,19 @@ async function runVideoEncoding() {
 }
 
 function handleVideoExtractSelect(file) {
-  state.videoExtractFile = file;
   const decodeBtn = document.getElementById("video-decode-btn");
   const feedback = document.getElementById("video-decode-feedback");
+
+  try {
+    assertUploadLimit(file, "Encoded video file");
+  } catch (err) {
+    state.videoExtractFile = null;
+    decodeBtn.disabled = true;
+    setFeedback(feedback, err.message, "error");
+    return;
+  }
+
+  state.videoExtractFile = file;
   setFeedback(feedback, `Loaded: ${file.name} (${bytesToFriendlySize(file.size)}). Ready to extract.`, "success");
   decodeBtn.disabled = false;
 }
