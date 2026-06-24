@@ -173,7 +173,7 @@
                       <input type="file" id="img-text-input" accept="image/png,image/jpeg,image/webp" />
                       <span class="drop-icon">📤</span>
                       <strong>Drag cover image here or click</strong>
-                      <span class="drop-help">Supports PNG, JPG, or WebP. Output downloads as PNG.</span>
+                      <span class="drop-help">Supports PNG, JPG, or WebP. Max upload size: 20MB. Output downloads as PNG.</span>
                     </label>
                     <div class="preview-box" id="img-text-preview-container">
                       <img id="img-text-preview" alt="Selected Cover Preview" />
@@ -251,7 +251,7 @@
                       <input type="file" id="img-text-extract-input" accept="image/png" />
                       <span class="drop-icon">📥</span>
                       <strong>Upload encoded PNG image</strong>
-                      <span class="drop-help">Uses PNG format to read undamaged LSB bits.</span>
+                      <span class="drop-help">Uses PNG format to read undamaged LSB bits. Max upload size: 20MB.</span>
                     </label>
                     <div class="preview-box" id="img-text-extract-preview-container">
                       <img id="img-text-extract-preview" alt="Selected Encoded Preview" />
@@ -287,7 +287,7 @@
           <div class="view-header">
             <div>
               <h2 id="img-file-heading">Image File Hiding</h2>
-              <p class="subtitle">Embed any file (PDF, TXT, JSON, etc.) inside an image. Restores the exact file details on extraction.</p>
+              <p class="subtitle">Embed files up to 20MB inside an image. Uses pixel LSB when capacity allows, with a PNG container fallback for larger payloads.</p>
             </div>
             <span class="badge badge-success">Working Tool</span>
           </div>
@@ -309,13 +309,13 @@
                       <input type="file" id="img-file-cover-input" accept="image/png,image/jpeg,image/webp" />
                       <span class="drop-icon">🖼️</span>
                       <strong>Drag cover image here or click</strong>
-                      <span class="drop-help">PNG, JPG, or WebP. Larger images hold larger files.</span>
+                      <span class="drop-help">PNG, JPG, or WebP. Max upload size: 20MB. Larger images hold larger files.</span>
                     </label>
                     <div class="preview-box" id="img-file-cover-preview-container">
                       <img id="img-file-cover-preview" alt="Selected Cover Preview" />
                       <div class="metadata-row" id="img-file-meta">
                         <div><strong>Size:</strong> <span class="meta-val">-</span></div>
-                        <div><strong>Max Capacity:</strong> <span class="meta-val">-</span></div>
+                        <div><strong>Pixel Capacity:</strong> <span class="meta-val">-</span></div>
                       </div>
                     </div>
 
@@ -324,7 +324,7 @@
                       <input type="file" id="img-file-payload-input" />
                       <span class="drop-icon">📎</span>
                       <strong>Select target file to hide</strong>
-                      <span class="drop-help" id="img-file-selected-name">No file selected (Max recommended 5MB).</span>
+                      <span class="drop-help" id="img-file-selected-name">No file selected (Max upload size: 20MB).</span>
                     </label>
                   </div>
 
@@ -354,7 +354,7 @@
                       </div>
                       <div class="capacity-labels">
                         <span id="img-file-payload-size">File size: 0 bytes</span>
-                        <span id="img-file-capacity-total">Max capacity: 0 bytes</span>
+                        <span id="img-file-capacity-total">Pixel LSB capacity: 0 bytes</span>
                       </div>
                     </div>
 
@@ -376,7 +376,7 @@
                       <img id="img-file-encoded-preview" alt="Encoded Result" />
                     </div>
                     <div class="result-details">
-                      <p>Your payload file has been successfully packed. The output is a standard lossless PNG.</p>
+                      <p>Your payload file has been successfully packed. Keep the downloaded PNG unchanged so extraction works later.</p>
                       <a class="button button-primary" id="img-file-download" download="stegolab-file-encoded.png">Download Encoded PNG</a>
                     </div>
                   </div>
@@ -392,7 +392,7 @@
                       <input type="file" id="img-file-extract-input" accept="image/png" />
                       <span class="drop-icon">📥</span>
                       <strong>Upload encoded PNG image</strong>
-                      <span class="drop-help">Reads LSB pixels to extract embedded files.</span>
+                      <span class="drop-help">Reads LSB pixels to extract embedded files. Max upload size: 20MB.</span>
                     </label>
                     <div class="preview-box" id="img-file-extract-preview-container">
                       <img id="img-file-extract-preview" alt="Selected Encoded Preview" />
@@ -457,7 +457,7 @@
                       <input type="file" id="audio-input" accept="audio/wav,audio/x-wav" />
                       <span class="drop-icon">📻</span>
                       <strong>Select or drag a WAV file</strong>
-                      <span class="drop-help">Only uncompressed PCM WAV files are supported. MP3 or compressed WAV are not supported.</span>
+                      <span class="drop-help">Only uncompressed PCM WAV files are supported. Max upload size: 20MB. MP3 or compressed WAV are not supported.</span>
                     </label>
 
                     <div class="audio-info-card hidden" id="audio-info-box">
@@ -542,7 +542,7 @@
                       <input type="file" id="audio-extract-input" accept="audio/wav,audio/x-wav" />
                       <span class="drop-icon">📥</span>
                       <strong>Upload encoded WAV file</strong>
-                      <span class="drop-help">Reads undamaged PCM samples to retrieve LSB data.</span>
+                      <span class="drop-help">Reads undamaged PCM samples to retrieve LSB data. Max upload size: 20MB.</span>
                     </label>
                   </div>
 
@@ -601,7 +601,7 @@
                       <input type="file" id="video-input" accept="video/mp4,video/webm,video/quicktime,video/x-msvideo" />
                       <span class="drop-icon">🎬</span>
                       <strong>Upload a video file</strong>
-                      <span class="drop-help">Supports MP4, WebM, MOV, AVI (Max 20MB recommended).</span>
+                      <span class="drop-help">Supports MP4, WebM, MOV, AVI. Max upload size: 20MB.</span>
                     </label>
                     <div class="video-container hidden" id="video-preview-wrapper" style="margin-top: 16px;">
                       <video id="video-preview" controls muted></video>
@@ -636,7 +636,7 @@
                     <div class="capacity-status">
                       <div class="capacity-labels">
                         <span id="video-message-size">0 bytes</span>
-                        <span id="video-capacity-label">No file size limit for container method</span>
+                        <span id="video-capacity-label">Max upload size: 20MB</span>
                       </div>
                     </div>
 
@@ -672,7 +672,7 @@
                       <input type="file" id="video-extract-input" accept="video/mp4,video/webm,video/quicktime,video/x-msvideo" />
                       <span class="drop-icon">📥</span>
                       <strong>Upload encoded video file</strong>
-                      <span class="drop-help">Must be the original encoded video without re-encoding or format conversion.</span>
+                      <span class="drop-help">Must be the original encoded video without re-encoding or format conversion. Max upload size: 20MB.</span>
                     </label>
                   </div>
 
